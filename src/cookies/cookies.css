@@ -1,0 +1,239 @@
+/* Fit the game to the visible area, including mobile browsers with a dynamic toolbar. */
+.game-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: 100vh;
+  height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+           max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background-color: #2d1810;
+}
+
+.game-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url('./cocoa.webp') center / 100% 100% no-repeat;
+  z-index: -1;
+}
+
+@media (orientation: landscape) {
+  .game-shell::before {
+    inset: 50% auto auto 50%;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+
+.game-panel {
+  width: min(100%, 760px);
+  height: min(100%, calc(100vw + 368px));
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 1;
+}
+
+.cookie-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.backdrop-cookie {
+  position: absolute;
+  width: min(var(--size), 12vw);
+  height: min(var(--size), 12vw);
+  opacity: .38;
+  filter: drop-shadow(0 6px 6px #10040094);
+}
+
+.falling-cookie, .confetti-cookie { position: absolute; top: -50px; }
+.falling-cookie { opacity: .30; }
+
+.title-cookie, .ranking-cookie {
+  display: inline-block;
+  vertical-align: middle;
+  width: 1.28em;
+  height: 1.28em;
+  filter: drop-shadow(0 2px 2px #3510005c);
+  transform: rotate(-12deg);
+}
+
+.title-cookie { margin: -.12em .12em 0 0; }
+
+.board-space {
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 10px 6px 12px;
+}
+
+.cookie-board {
+  /* Match the shorter available dimension without stretching the rows. */
+  width: min(100%, calc(100vh - 220px));
+  width: 100cqmin;
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1;
+  max-height: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--size), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--size), minmax(0, 1fr));
+  gap: 1.1%;
+  padding: clamp(7px, 2.6cqmin, 20px);
+  background: linear-gradient(135deg, #fff9f0, #fff1d9);
+  border-radius: clamp(14px, 4cqmin, 24px);
+  border: clamp(4px, 1.42cqmin, 8px) solid #ba2c28;
+  outline: 2px dashed #d9904c91;
+  outline-offset: clamp(-14px, -2.55cqmin, -7px);
+  box-shadow: inset 0 3px 14px #9f571824, 0 0 0 2px #ffda84, 0 4px 0 2px #af5818, 0 10px 26px #16060073;
+}
+
+.cookie-cell {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  border-radius: 24%;
+  padding: 0;
+  touch-action: manipulation;
+  cursor: pointer;
+  z-index: 1;
+  transition: background-color .15s, box-shadow .15s;
+}
+
+.cookie-cell:focus-visible { outline: 2px solid #006955; }
+.cookie-cell[aria-pressed="true"] {
+  z-index: 2;
+  background-color: #ffe5a0;
+  box-shadow: inset 0 0 0 2px #df8c33;
+}
+
+.cookie-motion {
+  position: absolute;
+  inset: 2%;
+  display: grid;
+  place-items: center;
+}
+
+.cookie-motion .cookie-art {
+  position: absolute;
+  filter: drop-shadow(0 2px 1.3px #72270042);
+  transition: transform .16s ease, filter .16s;
+}
+
+.cookie-cell[aria-pressed="true"] .cookie-art {
+  transform: translateY(-9%) rotate(var(--tilt)) scale(1.09);
+  filter: drop-shadow(0 5px 2px #55210083) brightness(1.06);
+}
+
+.cookie-cell[data-cookie="candyCane"] .cookie-motion,
+.cookie-cell[data-cookie="tree"] .cookie-motion { inset: 0; }
+
+@keyframes cookieFloat {
+  0%, 100% { transform: translateY(1%); }
+  50% { transform: translateY(-2.5%); }
+}
+
+.cookie-float {
+  animation: cookieFloat var(--float-duration, 3s) ease-in-out var(--float-delay, 0s) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cookie-float { animation: none; }
+  .falling-cookie, .confetti-cookie { display: none; }
+}
+
+.cookie-cell[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 64% 4% -4%;
+  background: radial-gradient(ellipse, #61260783, transparent 70%);
+}
+
+.cookie-cell:disabled { cursor: default; opacity: 1; }
+.cookie-cell:has(.cookie-swap, .cookie-miss) { z-index: 3; }
+.cookie-swap { animation: trade .245s ease-in-out; }
+.cookie-miss { animation: trade .19s ease-in-out 2 alternate-reverse; }
+.cookie-pop { animation: pop .27s ease-in both; }
+.cookie-drop { animation: drop var(--drop-time) cubic-bezier(.27,.75,.32,1) both; }
+.cookie-picked { animation: lift .24s cubic-bezier(.25,.68,.39,1.8); }
+
+@keyframes lift {
+  0% { transform: scale(.95); }
+  75% { transform: scale(1.06); }
+}
+@keyframes trade {
+  from { transform: translate(var(--dx),var(--dy)); }
+  to { transform: none; }
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14) rotate(-6deg); }
+  100% { transform: scale(.06) rotate(21deg); opacity: 0; }
+}
+@keyframes drop {
+  from { transform: translateY(var(--drop-y)); opacity: 0; }
+  28% { opacity: 1; }
+  81% { transform: translateY(5%) scale(1.03, .97); }
+  to { transform: none; }
+}
+
+.sugar-burst {
+  width: 134%;
+  height: 153%;
+  left: -17%;
+  top: -19%;
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.decor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.honey-drop {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 0 60% 100% 60%;
+  background: radial-gradient(circle at 60% 64%, #fff5a8, #e99b17 35%, #953d04);
+  top: -30px;
+  animation: honeyFall 5s ease-in infinite;
+}
+@keyframes honeyFall {
+  from { transform: translateY(0) rotate(45deg); opacity: 0; }
+  25%, 75% { opacity: .55; }
+  to { transform: translateY(110vh) rotate(45deg); opacity: 0; }
+}
+@keyframes cookieFallBg {
+  from { transform: translateY(-10vh) rotate(0deg); }
+  to { transform: translateY(118vh) rotate(360deg); }
+}
+@keyframes confettiFall {
+  from { transform: none; opacity: .82; }
+  to { transform: translate(var(--drift), 115vh) rotate(var(--rot)); opacity: 0; }
+}
+@media (max-width: 700px), (max-height: 525px) {
+  .backdrop-cookie { opacity: .22; }
+  .backdrop-cookie:nth-child(-n+2) { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cookie-motion, .honey-drop { animation: none; }
+  .cookie-art { transition: none; }
+}
